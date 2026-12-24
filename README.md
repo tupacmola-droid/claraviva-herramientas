@@ -68,7 +68,7 @@ La licencia validada se guarda en el dispositivo y se vuelve a comprobar al carg
 
 ## Páginas legales
 
-`/aviso-legal`, `/privacidad` y `/condiciones-de-venta` recogen el titular, el contacto y las condiciones del plan Pro. El NIF se añadirá en el aviso legal cuando esté disponible.
+`/aviso-legal`, `/privacidad` y `/condiciones-de-venta` recogen el titular, el contacto y las condiciones del plan Pro.
 
 ## Contribuir
 

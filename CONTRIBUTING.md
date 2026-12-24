@@ -25,7 +25,7 @@ npm run build
 - Los cálculos fiscales deben seguir siendo orientativos y llevar aviso.
 - No añadas claves de API ni secretos al repositorio. Los datos públicos de Gumroad (URL y `product_id`) pueden ir en `src/config/pricing.ts`.
 - Los precios se cambian solo en `src/config/pricing.ts`.
-- Las páginas legales deben mantener el titular, el contacto y la nota visible de que el NIF se añadirá. No inventes un NIF.
+- Las páginas legales deben mantener el titular y el contacto. No inventes datos fiscales.
 
 ## Licencia
 
