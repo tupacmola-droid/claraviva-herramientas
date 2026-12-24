@@ -22,10 +22,10 @@ export function CheckoutButtons() {
           disabled
           className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-brand px-5 text-sm font-bold text-white opacity-70"
         >
-          Próximamente
+          Pagos no disponibles
         </button>
         <p className="text-xs leading-5 text-muted">
-          Los pagos todavía no están activos. No se puede contratar Pro ni se
+          Los pagos no están activos ahora. No se puede contratar Pro ni se
           realiza ningún cobro.
         </p>
       </div>
@@ -51,8 +51,9 @@ export function CheckoutButtons() {
         </a>
       ) : null}
       <p className="text-xs leading-5 text-muted">
-        El pago se abre en la página segura del proveedor. Después recibirás una
-        clave de licencia para activar Pro.
+        Los pagos se procesan de forma segura por Gumroad, que actúa como
+        vendedor y gestiona los impuestos. Después recibirás una clave de
+        licencia para activar Pro.
       </p>
     </div>
   );

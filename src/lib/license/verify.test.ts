@@ -1,31 +1,37 @@
 import { describe, expect, it, vi } from "vitest";
 import { getPublicCommerceConfig, safeHttpsUrl } from "@/config/commerce";
+import { gumroad } from "@/config/pricing";
+import { shouldRecheckLicense } from "@/lib/license/types";
 import {
   activateLicense,
+  gumroadPurchaseActive,
   validateLicense,
 } from "@/lib/license/verify";
 
-const lemonEnv = {
-  PAYMENT_PROVIDER: "lemonsqueezy",
-  NEXT_PUBLIC_LEMONSQUEEZY_CHECKOUT_MONTHLY_URL: "https://pay.example/monthly",
-  NEXT_PUBLIC_LEMONSQUEEZY_CHECKOUT_YEARLY_URL: "https://pay.example/yearly",
-  LEMONSQUEEZY_STORE_ID: "11",
-  LEMONSQUEEZY_VARIANT_ID_MONTHLY: "22",
-  LEMONSQUEEZY_VARIANT_ID_YEARLY: "33",
-};
-
-const gumroadEnv = {
-  PAYMENT_PROVIDER: "gumroad",
-  NEXT_PUBLIC_GUMROAD_CHECKOUT_MONTHLY_URL: "https://gum.example/monthly",
-  GUMROAD_PRODUCT_ID_MONTHLY: "prod-month",
-  GUMROAD_PRODUCT_ID_YEARLY: "prod-year",
-};
-
 describe("commerce config", () => {
-  it("desactiva los cobros si no hay variables de pago", () => {
+  it("activa Gumroad con los valores públicos aunque no haya variables de entorno", () => {
     const config = getPublicCommerceConfig({});
+    expect(config.paymentsEnabled).toBe(true);
+    expect(config.provider).toBe("gumroad");
+    expect(config.checkout.monthly).toContain("monthly=true");
+    expect(config.checkout.yearly).toContain("yearly=true");
+    expect(config.checkout.monthly).toContain(gumroad.permalink);
+  });
+
+  it("permite apagar los cobros con PAYMENTS_ENABLED=false", () => {
+    const config = getPublicCommerceConfig({ PAYMENTS_ENABLED: "false" });
     expect(config.paymentsEnabled).toBe(false);
     expect(config.checkout.monthly).toBe("");
+  });
+
+  it("usa los valores públicos si el override de entorno está vacío", () => {
+    const config = getPublicCommerceConfig({
+      NEXT_PUBLIC_GUMROAD_CHECKOUT_MONTHLY_URL: "",
+      NEXT_PUBLIC_GUMROAD_CHECKOUT_YEARLY_URL: "",
+      GUMROAD_PRODUCT_ID: "",
+    });
+    expect(config.paymentsEnabled).toBe(true);
+    expect(config.checkout.monthly).toContain(gumroad.permalink);
   });
 
   it("rechaza enlaces de checkout que no sean https", () => {
@@ -37,87 +43,113 @@ describe("commerce config", () => {
   });
 });
 
+describe("gumroadPurchaseActive", () => {
+  it("rechaza compras reembolsadas, con cargo revertido o suscripción cancelada", () => {
+    expect(gumroadPurchaseActive({ refunded: true })).toBe(false);
+    expect(gumroadPurchaseActive({ chargebacked: true })).toBe(false);
+    expect(
+      gumroadPurchaseActive({ subscription_cancelled_at: "2026-12-01T00:00:00Z" }),
+    ).toBe(false);
+    expect(
+      gumroadPurchaseActive({ subscription_ended_at: "2026-12-01T00:00:00Z" }),
+    ).toBe(false);
+    expect(
+      gumroadPurchaseActive({ subscription_failed_at: "2026-12-01T00:00:00Z" }),
+    ).toBe(false);
+    expect(gumroadPurchaseActive({ refunded: false })).toBe(true);
+  });
+});
+
 describe("license verification", () => {
-  it("no llama al proveedor si los pagos no están configurados", async () => {
+  it("no llama a Gumroad si los pagos están apagados", async () => {
     const fetchImpl = vi.fn();
     const result = await activateLicense("ABC", {
-      env: {},
+      env: { PAYMENTS_ENABLED: "false" },
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
     expect(result.ok).toBe(false);
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
-  it("activa una licencia de Lemon Squeezy con mocks", async () => {
+  it("verifica una licencia de Gumroad con mocks y sin incrementar usos", async () => {
     const fetchImpl = vi.fn(async () => {
       return new Response(
         JSON.stringify({
-          activated: true,
-          error: null,
-          instance: { id: "inst-1" },
-          meta: { store_id: 11, variant_id: 22 },
+          success: true,
+          purchase: {
+            refunded: false,
+            chargebacked: false,
+            product_id: gumroad.productId,
+            recurrence: "yearly",
+          },
         }),
         { status: 200 },
       );
     });
 
-    const result = await activateLicense("KEY-1", {
-      env: lemonEnv,
+    const result = await activateLicense("GUM-1", {
+      env: {},
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
 
     expect(result).toEqual({
       ok: true,
-      provider: "lemonsqueezy",
-      instanceId: "inst-1",
-      plan: "monthly",
+      provider: "gumroad",
+      instanceId: null,
+      plan: "yearly",
     });
     expect(fetchImpl).toHaveBeenCalledOnce();
     const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe("https://api.lemonsqueezy.com/v1/licenses/activate");
-    expect(String(init.body)).toContain("license_key=KEY-1");
+    expect(url).toBe("https://api.gumroad.com/v2/licenses/verify");
+    expect(String(init.body)).toContain("license_key=GUM-1");
+    expect(String(init.body)).toContain("increment_uses_count=false");
+    expect(String(init.body)).toContain(
+      `product_id=${encodeURIComponent(gumroad.productId)}`,
+    );
   });
 
-  it("rechaza una licencia de otra tienda", async () => {
+  it("rechaza una suscripción cancelada aunque Gumroad responda success", async () => {
     const fetchImpl = vi.fn(async () => {
       return new Response(
         JSON.stringify({
-          valid: true,
-          meta: { store_id: 99, variant_id: 22 },
+          success: true,
+          purchase: {
+            refunded: false,
+            chargebacked: false,
+            product_id: gumroad.productId,
+            subscription_cancelled_at: "2026-12-01T00:00:00Z",
+          },
         }),
         { status: 200 },
       );
     });
-    const result = await validateLicense("KEY-1", "inst-1", {
-      env: lemonEnv,
+    const result = await activateLicense("GUM-CANCEL", {
+      env: {},
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
     expect(result.ok).toBe(false);
   });
 
-  it("verifica una licencia de Gumroad con mocks", async () => {
-    const fetchImpl = vi.fn(async (_url: string, init?: RequestInit) => {
-      const body = String(init?.body ?? "");
-      if (body.includes("product_id=prod-month")) {
-        return new Response(
-          JSON.stringify({
-            success: true,
-            purchase: { refunded: false, disputed: false },
-          }),
-          { status: 200 },
-        );
-      }
-      return new Response(JSON.stringify({ success: false }), { status: 404 });
+  it("rechaza una licencia si Gumroad no confirma success", async () => {
+    const fetchImpl = vi.fn(async () => {
+      return new Response(
+        JSON.stringify({ success: false, message: "That license does not exist." }),
+        { status: 404 },
+      );
     });
-
-    const result = await activateLicense("GUM-1", {
-      env: gumroadEnv,
+    const result = await validateLicense("BAD", null, {
+      env: {},
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.provider).toBe("gumroad");
-      expect(result.plan).toBe("monthly");
-    }
+    expect(result.ok).toBe(false);
+  });
+});
+
+describe("shouldRecheckLicense", () => {
+  it("vuelve a comprobar como máximo una vez al día", () => {
+    const now = Date.parse("2026-12-24T12:00:00Z");
+    expect(shouldRecheckLicense(undefined, now)).toBe(true);
+    expect(shouldRecheckLicense("2026-12-24T01:00:00Z", now)).toBe(false);
+    expect(shouldRecheckLicense("2026-12-23T11:00:00Z", now)).toBe(true);
   });
 });

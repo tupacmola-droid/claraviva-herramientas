@@ -1,6 +1,7 @@
 import type { BillingInterval } from "@/config/pricing";
+import { gumroad } from "@/config/pricing";
 
-export type PaymentProvider = "lemonsqueezy" | "gumroad";
+export type PaymentProvider = "gumroad";
 
 export type PublicCommerceConfig = {
   provider: PaymentProvider;
@@ -27,28 +28,38 @@ export function safeHttpsUrl(value: string | undefined): string {
 
 export type EnvMap = Record<string, string | undefined>;
 
-export function getPaymentProvider(
-  env: EnvMap = process.env,
-): PaymentProvider {
-  return clean(env.PAYMENT_PROVIDER).toLowerCase() === "gumroad"
-    ? "gumroad"
-    : "lemonsqueezy";
+export function getPaymentProvider(): PaymentProvider {
+  return "gumroad";
+}
+
+function checkoutOverride(
+  env: EnvMap,
+  key: string,
+  fallback: string,
+): string {
+  const override = safeHttpsUrl(env[key]);
+  return override || safeHttpsUrl(fallback);
 }
 
 export function getCheckoutUrls(
   env: EnvMap = process.env,
 ): Record<BillingInterval, string> {
-  const provider = getPaymentProvider(env);
-  if (provider === "gumroad") {
-    return {
-      monthly: safeHttpsUrl(env.NEXT_PUBLIC_GUMROAD_CHECKOUT_MONTHLY_URL),
-      yearly: safeHttpsUrl(env.NEXT_PUBLIC_GUMROAD_CHECKOUT_YEARLY_URL),
-    };
-  }
   return {
-    monthly: safeHttpsUrl(env.NEXT_PUBLIC_LEMONSQUEEZY_CHECKOUT_MONTHLY_URL),
-    yearly: safeHttpsUrl(env.NEXT_PUBLIC_LEMONSQUEEZY_CHECKOUT_YEARLY_URL),
+    monthly: checkoutOverride(
+      env,
+      "NEXT_PUBLIC_GUMROAD_CHECKOUT_MONTHLY_URL",
+      gumroad.checkoutMonthly,
+    ),
+    yearly: checkoutOverride(
+      env,
+      "NEXT_PUBLIC_GUMROAD_CHECKOUT_YEARLY_URL",
+      gumroad.checkoutYearly,
+    ),
   };
+}
+
+export function getGumroadProductId(env: EnvMap = process.env): string {
+  return clean(env.GUMROAD_PRODUCT_ID) || gumroad.productId;
 }
 
 export function isCheckoutConfigured(
@@ -61,23 +72,14 @@ export function isCheckoutConfigured(
 export function isLicenseVerificationConfigured(
   env: EnvMap = process.env,
 ): boolean {
-  if (getPaymentProvider(env) === "gumroad") {
-    return Boolean(
-      clean(env.GUMROAD_PRODUCT_ID_MONTHLY) ||
-        clean(env.GUMROAD_PRODUCT_ID_YEARLY),
-    );
-  }
-  return Boolean(
-    clean(env.LEMONSQUEEZY_STORE_ID) &&
-      (clean(env.LEMONSQUEEZY_VARIANT_ID_MONTHLY) ||
-        clean(env.LEMONSQUEEZY_VARIANT_ID_YEARLY)),
-  );
+  return Boolean(getGumroadProductId(env));
 }
 
-/** Los cobros solo están activos si hay checkout y datos para verificar licencias. */
+/** Los cobros están activos con los datos públicos de Gumroad, salvo que un override los deje vacíos. */
 export function isPaymentsEnabled(
   env: EnvMap = process.env,
 ): boolean {
+  if (clean(env.PAYMENTS_ENABLED).toLowerCase() === "false") return false;
   return isCheckoutConfigured(env) && isLicenseVerificationConfigured(env);
 }
 
@@ -86,7 +88,7 @@ export function getPublicCommerceConfig(
 ): PublicCommerceConfig {
   const paymentsEnabled = isPaymentsEnabled(env);
   return {
-    provider: getPaymentProvider(env),
+    provider: "gumroad",
     paymentsEnabled,
     checkout: paymentsEnabled
       ? getCheckoutUrls(env)

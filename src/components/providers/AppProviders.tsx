@@ -11,7 +11,10 @@ import {
 } from "react";
 import type { PublicCommerceConfig } from "@/config/commerce";
 import type { Plan } from "@/lib/freemium";
-import type { LicenseRecord } from "@/lib/license/types";
+import {
+  shouldRecheckLicense,
+  type LicenseRecord,
+} from "@/lib/license/types";
 import { readLocal, removeLocal, writeLocal } from "@/lib/storage/db";
 
 const LICENSE_KEY = "claraviva.license";
@@ -26,6 +29,13 @@ type LicenseContextValue = {
 
 const LicenseContext = createContext<LicenseContextValue | null>(null);
 
+function normalizeStored(stored: LicenseRecord): LicenseRecord {
+  return {
+    ...stored,
+    lastVerifiedAt: stored.lastVerifiedAt || stored.activatedAt || "",
+  };
+}
+
 export function AppProviders({
   commerce,
   children,
@@ -38,13 +48,16 @@ export function AppProviders({
   useEffect(() => {
     const stored = readLocal<LicenseRecord | null>(LICENSE_KEY, null);
     if (!stored?.licenseKey) return;
-    queueMicrotask(() => setLicense(stored));
+    const record = normalizeStored(stored);
+    queueMicrotask(() => setLicense(record));
+    if (!shouldRecheckLicense(record.lastVerifiedAt)) return;
+
     void fetch("/api/license/validate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        licenseKey: stored.licenseKey,
-        instanceId: stored.instanceId,
+        licenseKey: record.licenseKey,
+        instanceId: record.instanceId,
       }),
     })
       .then(async (response) => {
@@ -52,7 +65,14 @@ export function AppProviders({
         if (!data.ok) {
           removeLocal(LICENSE_KEY);
           setLicense(null);
+          return;
         }
+        const refreshed: LicenseRecord = {
+          ...record,
+          lastVerifiedAt: new Date().toISOString(),
+        };
+        writeLocal(LICENSE_KEY, refreshed);
+        setLicense(refreshed);
       })
       .catch(() => {
         // Si no hay red, se mantiene la licencia guardada en el dispositivo.
@@ -75,12 +95,14 @@ export function AppProviders({
     if (!data.ok || !data.provider) {
       return data.error ?? "No se ha podido activar la licencia.";
     }
+    const now = new Date().toISOString();
     const record: LicenseRecord = {
       provider: data.provider,
       licenseKey: licenseKey.trim(),
       instanceId: data.instanceId ?? null,
       plan: data.plan ?? "pro",
-      activatedAt: new Date().toISOString(),
+      activatedAt: now,
+      lastVerifiedAt: now,
     };
     writeLocal(LICENSE_KEY, record);
     setLicense(record);

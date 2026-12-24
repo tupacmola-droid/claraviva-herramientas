@@ -23,9 +23,9 @@ npm run build
 
 - La interfaz debe seguir en español.
 - Los cálculos fiscales deben seguir siendo orientativos y llevar aviso.
-- No añadas claves, identificadores reales de pago ni secretos al repositorio.
+- No añadas claves de API ni secretos al repositorio. Los datos públicos de Gumroad (URL y `product_id`) pueden ir en `src/config/pricing.ts`.
 - Los precios se cambian solo en `src/config/pricing.ts`.
-- Las páginas legales son borradores: no las presentes como texto definitivo.
+- Las páginas legales deben mantener el titular, el contacto y la nota visible de que el NIF se añadirá. No inventes un NIF.
 
 ## Licencia
 
