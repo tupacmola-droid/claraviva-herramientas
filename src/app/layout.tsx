@@ -5,7 +5,7 @@ import { Header } from "@/components/layout/Header";
 import { AppProviders } from "@/components/providers/AppProviders";
 import { RegisterSW } from "@/components/pwa/RegisterSW";
 import { getPublicCommerceConfig } from "@/config/commerce";
-import { getSiteUrl, site } from "@/config/site";
+import { getOgImageUrl, getSiteUrl, site } from "@/config/site";
 import "./globals.css";
 
 const nunito = Nunito_Sans({
@@ -31,11 +31,25 @@ export const metadata: Metadata = {
     siteName: site.name,
     locale: site.locale,
     type: "website",
+    images: [
+      {
+        url: getOgImageUrl(),
+        width: 1200,
+        height: 630,
+        alt: site.name,
+        type: "image/png",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: [getOgImageUrl()],
   },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   const commerce = getPublicCommerceConfig();
+  const ogImage = getOgImageUrl();
 
   return (
     <html
@@ -44,11 +58,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <meta property="og:title" content="ClaraViva Herramientas" />
-        <meta property="og:image" content="/og.jpg" />
-        <meta property="og:image:type" content="image/jpeg" />
+        <meta property="og:image" content={ogImage} />
+        <meta property="og:image:type" content="image/png" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:image" content={ogImage} />
       </head>
       <body className="flex min-h-full flex-col">
         <a className="skip-link" href="#contenido">

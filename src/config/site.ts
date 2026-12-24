@@ -6,13 +6,21 @@ export const site = {
   locale: "es_ES",
   description:
     "Herramientas online para autónomos y pequeños negocios en España: IVA e IRPF, facturas en PDF, códigos QR y precios con margen.",
-  defaultUrl: "http://localhost:3000",
+  defaultUrl: "https://claraviva-herramientas.apps.grok.bot",
 } as const;
 
-export function getSiteUrl(): string {
-  const fromEnv = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+export function getSiteUrl(
+  env: Record<string, string | undefined> = process.env,
+): string {
+  const fromEnv = env.NEXT_PUBLIC_SITE_URL?.trim();
   if (fromEnv) return fromEnv.replace(/\/$/, "");
   return site.defaultUrl;
+}
+
+export function getOgImageUrl(
+  env: Record<string, string | undefined> = process.env,
+): string {
+  return `${getSiteUrl(env)}/opengraph-image`;
 }
 
 export const tools = [

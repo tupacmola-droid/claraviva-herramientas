@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
-import { getSiteUrl, site } from "@/config/site";
+import { getOgImageUrl, getSiteUrl, site } from "@/config/site";
 
 export function pageMetadata(input: {
   title: string;
   description: string;
   path: string;
 }): Metadata {
-  const url = `${getSiteUrl()}${input.path}`;
+  const url = `${getSiteUrl()}${input.path === "/" ? "" : input.path}`;
+  const image = getOgImageUrl();
   return {
     title: input.title,
     description: input.description,
-    alternates: { canonical: input.path },
+    metadataBase: new URL(getSiteUrl()),
+    alternates: { canonical: url },
     openGraph: {
       title: input.title,
       description: input.description,
@@ -18,11 +20,21 @@ export function pageMetadata(input: {
       siteName: site.name,
       locale: site.locale,
       type: "website",
+      images: [
+        {
+          url: image,
+          width: 1200,
+          height: 630,
+          alt: site.name,
+          type: "image/png",
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
       title: input.title,
       description: input.description,
+      images: [image],
     },
   };
 }
