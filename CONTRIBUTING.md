@@ -1,0 +1,32 @@
+# Cómo contribuir
+
+Gracias por querer mejorar ClaraViva Herramientas.
+
+## Antes de empezar
+
+1. Abre un issue describiendo el cambio.
+2. Crea una rama a partir de `main`.
+3. Instala dependencias con `npm install`.
+
+## Comprobaciones
+
+Antes de abrir un pull request, ejecuta:
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+## Criterios
+
+- La interfaz debe seguir en español.
+- Los cálculos fiscales deben seguir siendo orientativos y llevar aviso.
+- No añadas claves, identificadores reales de pago ni secretos al repositorio.
+- Los precios se cambian solo en `src/config/pricing.ts`.
+- Las páginas legales son borradores: no las presentes como texto definitivo.
+
+## Licencia
+
+Al contribuir, aceptas que tu aportación se publique con licencia MIT.

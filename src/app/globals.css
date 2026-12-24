@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f4fbfb;
+  --foreground: #12343b;
+  --card: #ffffff;
+  --muted: #4d6b72;
+  --line: #d5e6e8;
+  --brand: #0f766e;
+  --brand-dark: #115e59;
+  --brand-soft: #ccfbf1;
+  --ink: #0c4a6e;
+  --warn: #9a3412;
+  --warn-soft: #ffedd5;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-brand-dark: var(--brand-dark);
+  --color-brand-soft: var(--brand-soft);
+  --color-ink: var(--ink);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --font-sans: var(--font-nunito);
+  --font-display: var(--font-fraunces);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background:
+    radial-gradient(1200px 500px at 10% -10%, #d9f6f3 0%, transparent 55%),
+    radial-gradient(900px 400px at 100% 0%, #dbeafe 0%, transparent 50%),
+    var(--background);
+  color: var(--foreground);
+  font-family: var(--font-nunito), "Segoe UI", sans-serif;
+}
+
+:focus-visible {
+  outline: 3px solid #14b8a6;
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: -3rem;
+  z-index: 50;
+  border-radius: 0.75rem;
+  background: var(--ink);
+  color: white;
+  padding: 0.6rem 0.9rem;
+}
+
+.skip-link:focus {
+  top: 0.75rem;
+}
