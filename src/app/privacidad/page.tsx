@@ -12,8 +12,8 @@ export default function Page() {
     <LegalDraft title="Privacidad">
       <p>
         Responsable: Ousmane Sow, Alcalá de Henares (Madrid), España. Contacto:{" "}
-        <a className="font-semibold text-brand-dark underline" href="mailto:ddp6ppjw@mail.grokbot.com">
-          ddp6ppjw@mail.grokbot.com
+        <a className="font-semibold text-brand-dark underline" href="mailto:tupacmola@gmail.com">
+          tupacmola@gmail.com
         </a>
         .
       </p>
