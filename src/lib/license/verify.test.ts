@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { getPublicCommerceConfig } from "@/config/commerce";
+import { getPublicCommerceConfig, safeHttpsUrl } from "@/config/commerce";
 import {
   activateLicense,
   validateLicense,
@@ -26,6 +26,14 @@ describe("commerce config", () => {
     const config = getPublicCommerceConfig({});
     expect(config.paymentsEnabled).toBe(false);
     expect(config.checkout.monthly).toBe("");
+  });
+
+  it("rechaza enlaces de checkout que no sean https", () => {
+    expect(safeHttpsUrl("javascript:alert(1)")).toBe("");
+    expect(safeHttpsUrl("http://pay.example/monthly")).toBe("");
+    expect(safeHttpsUrl("https://pay.example/monthly")).toBe(
+      "https://pay.example/monthly",
+    );
   });
 });
 

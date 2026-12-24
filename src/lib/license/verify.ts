@@ -9,6 +9,22 @@ import type { LicenseResult } from "@/lib/license/types";
 
 type FetchLike = typeof fetch;
 
+const PROVIDER_TIMEOUT_MS = 8_000;
+
+async function providerFetch(
+  fetchImpl: FetchLike,
+  url: string,
+  init: RequestInit,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), PROVIDER_TIMEOUT_MS);
+  try {
+    return await fetchImpl(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const LEMON_BASE = "https://api.lemonsqueezy.com/v1/licenses";
 const GUMROAD_VERIFY = "https://api.gumroad.com/v2/licenses/verify";
 
@@ -70,7 +86,7 @@ async function activateLemon(
   env: Record<string, string | undefined>,
   fetchImpl: FetchLike,
 ): Promise<LicenseResult> {
-  const response = await fetchImpl(`${LEMON_BASE}/activate`, {
+  const response = await providerFetch(fetchImpl, `${LEMON_BASE}/activate`, {
     method: "POST",
     headers: {
       Accept: "application/json",
@@ -120,7 +136,7 @@ async function validateLemon(
 ): Promise<LicenseResult> {
   const fields: Record<string, string> = { license_key: licenseKey };
   if (instanceId) fields.instance_id = instanceId;
-  const response = await fetchImpl(`${LEMON_BASE}/validate`, {
+  const response = await providerFetch(fetchImpl, `${LEMON_BASE}/validate`, {
     method: "POST",
     headers: {
       Accept: "application/json",
@@ -163,7 +179,7 @@ async function deactivateLemon(
   instanceId: string,
   fetchImpl: FetchLike,
 ): Promise<LicenseResult> {
-  const response = await fetchImpl(`${LEMON_BASE}/deactivate`, {
+  const response = await providerFetch(fetchImpl, `${LEMON_BASE}/deactivate`, {
     method: "POST",
     headers: {
       Accept: "application/json",
@@ -225,7 +241,7 @@ async function verifyGumroad(
   let lastError = "No se ha podido verificar la licencia.";
 
   for (const product of products) {
-    const response = await fetchImpl(GUMROAD_VERIFY, {
+    const response = await providerFetch(fetchImpl, GUMROAD_VERIFY, {
       method: "POST",
       headers: {
         Accept: "application/json",

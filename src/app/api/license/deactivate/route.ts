@@ -1,16 +1,37 @@
+import {
+  MAX_INSTANCE_ID_LENGTH,
+  MAX_LICENSE_KEY_LENGTH,
+  licenseRateLimit,
+  readBoundedString,
+  readJsonBody,
+} from "@/lib/http/rate-limit";
 import { deactivateLicense } from "@/lib/license/verify";
 
 export async function POST(request: Request) {
-  let licenseKey = "";
-  let instanceId: string | null = null;
-  try {
-    const body = (await request.json()) as {
-      licenseKey?: unknown;
-      instanceId?: unknown;
-    };
-    licenseKey = typeof body.licenseKey === "string" ? body.licenseKey : "";
-    instanceId = typeof body.instanceId === "string" ? body.instanceId : null;
-  } catch {
+  const limited = licenseRateLimit(request, "deactivate");
+  if (limited) return limited;
+
+  const body = await readJsonBody(request);
+  if (!body) {
+    return Response.json(
+      { ok: false, error: "Petición no válida." },
+      { status: 400 },
+    );
+  }
+
+  const licenseKey = readBoundedString(body.licenseKey, MAX_LICENSE_KEY_LENGTH);
+  if (!licenseKey) {
+    return Response.json(
+      { ok: false, error: "Introduce una clave de licencia válida." },
+      { status: 400 },
+    );
+  }
+
+  const instanceId =
+    body.instanceId == null || body.instanceId === ""
+      ? null
+      : readBoundedString(body.instanceId, MAX_INSTANCE_ID_LENGTH);
+  if (body.instanceId && !instanceId) {
     return Response.json(
       { ok: false, error: "Petición no válida." },
       { status: 400 },

@@ -68,6 +68,8 @@ Configura las variables de `.env.example`:
 
 Si faltan esas variables, los botones Pro muestran **Próximamente** y no se puede cobrar ni activar una licencia.
 
+Las rutas `/api/license/*` y `/api/commerce` tienen límite de peticiones, tamaño máximo del cuerpo y tiempo máximo de espera hacia el proveedor. Los enlaces de checkout solo se aceptan si empiezan por `https://`.
+
 La clave de licencia se comprueba en `/api/license/activate` y `/api/license/validate`. Nunca pongas claves de API en el código.
 
 ## Anuncios y afiliados

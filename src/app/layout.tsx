@@ -42,6 +42,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="es"
       className={`${nunito.variable} ${fraunces.variable} h-full antialiased`}
     >
+      <head>
+        <meta property="og:title" content="ClaraViva Herramientas" />
+        <meta property="og:image" content="/og.jpg" />
+        <meta property="og:image:type" content="image/jpeg" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta name="twitter:card" content="summary_large_image" />
+      </head>
       <body className="flex min-h-full flex-col">
         <a className="skip-link" href="#contenido">
           Saltar al contenido

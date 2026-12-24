@@ -12,6 +12,19 @@ function clean(value: string | undefined): string {
   return value?.trim() ?? "";
 }
 
+/** Solo se aceptan enlaces https. Cualquier otro esquema se ignora. */
+export function safeHttpsUrl(value: string | undefined): string {
+  const raw = clean(value);
+  if (!raw) return "";
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:") return "";
+    return url.toString();
+  } catch {
+    return "";
+  }
+}
+
 export type EnvMap = Record<string, string | undefined>;
 
 export function getPaymentProvider(
@@ -28,13 +41,13 @@ export function getCheckoutUrls(
   const provider = getPaymentProvider(env);
   if (provider === "gumroad") {
     return {
-      monthly: clean(env.NEXT_PUBLIC_GUMROAD_CHECKOUT_MONTHLY_URL),
-      yearly: clean(env.NEXT_PUBLIC_GUMROAD_CHECKOUT_YEARLY_URL),
+      monthly: safeHttpsUrl(env.NEXT_PUBLIC_GUMROAD_CHECKOUT_MONTHLY_URL),
+      yearly: safeHttpsUrl(env.NEXT_PUBLIC_GUMROAD_CHECKOUT_YEARLY_URL),
     };
   }
   return {
-    monthly: clean(env.NEXT_PUBLIC_LEMONSQUEEZY_CHECKOUT_MONTHLY_URL),
-    yearly: clean(env.NEXT_PUBLIC_LEMONSQUEEZY_CHECKOUT_YEARLY_URL),
+    monthly: safeHttpsUrl(env.NEXT_PUBLIC_LEMONSQUEEZY_CHECKOUT_MONTHLY_URL),
+    yearly: safeHttpsUrl(env.NEXT_PUBLIC_LEMONSQUEEZY_CHECKOUT_YEARLY_URL),
   };
 }
 
