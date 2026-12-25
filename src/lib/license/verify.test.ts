@@ -44,19 +44,80 @@ describe("commerce config", () => {
 });
 
 describe("gumroadPurchaseActive", () => {
-  it("rechaza compras reembolsadas, con cargo revertido o suscripción cancelada", () => {
-    expect(gumroadPurchaseActive({ refunded: true })).toBe(false);
-    expect(gumroadPurchaseActive({ chargebacked: true })).toBe(false);
+  const now = Date.parse("2026-12-25T12:00:00Z");
+
+  it("mantiene Pro en una compra activa", () => {
     expect(
-      gumroadPurchaseActive({ subscription_cancelled_at: "2026-12-01T00:00:00Z" }),
+      gumroadPurchaseActive(
+        {
+          refunded: false,
+          chargebacked: false,
+          subscription_ended_at: null,
+          subscription_cancelled_at: null,
+          subscription_failed_at: null,
+        },
+        now,
+      ),
+    ).toBe(true);
+  });
+
+  it("mantiene Pro si la cancelación termina en el futuro", () => {
+    expect(
+      gumroadPurchaseActive(
+        { subscription_cancelled_at: "2027-01-15T00:00:00Z" },
+        now,
+      ),
+    ).toBe(true);
+  });
+
+  it("quita Pro si la suscripción terminó en el pasado", () => {
+    expect(
+      gumroadPurchaseActive(
+        { subscription_ended_at: "2026-12-01T00:00:00Z" },
+        now,
+      ),
     ).toBe(false);
     expect(
-      gumroadPurchaseActive({ subscription_ended_at: "2026-12-01T00:00:00Z" }),
+      gumroadPurchaseActive(
+        { subscription_cancelled_at: "2026-12-01T00:00:00Z" },
+        now,
+      ),
     ).toBe(false);
+  });
+
+  it("quita Pro si la compra está reembolsada o con cargo revertido", () => {
+    expect(gumroadPurchaseActive({ refunded: true }, now)).toBe(false);
+    expect(gumroadPurchaseActive({ chargebacked: true }, now)).toBe(false);
+  });
+
+  it("mantiene Pro durante una prueba gratuita activa", () => {
     expect(
-      gumroadPurchaseActive({ subscription_failed_at: "2026-12-01T00:00:00Z" }),
-    ).toBe(false);
-    expect(gumroadPurchaseActive({ refunded: false })).toBe(true);
+      gumroadPurchaseActive(
+        {
+          refunded: false,
+          chargebacked: false,
+          price: 0,
+          recurrence: "monthly",
+          subscription_ended_at: null,
+          subscription_cancelled_at: null,
+          subscription_failed_at: null,
+          free_trial_ends_at: "2027-01-01T00:00:00Z",
+        },
+        now,
+      ),
+    ).toBe(true);
+  });
+
+  it("mantiene Pro si el cobro falló pero la suscripción no ha terminado", () => {
+    expect(
+      gumroadPurchaseActive(
+        {
+          subscription_failed_at: "2026-12-24T00:00:00Z",
+          subscription_ended_at: null,
+        },
+        now,
+      ),
+    ).toBe(true);
   });
 });
 
@@ -108,7 +169,7 @@ describe("license verification", () => {
     );
   });
 
-  it("rechaza una suscripción cancelada aunque Gumroad responda success", async () => {
+  it("mantiene Pro si Gumroad marca la cancelación con fecha de fin futura", async () => {
     const fetchImpl = vi.fn(async () => {
       return new Response(
         JSON.stringify({
@@ -117,7 +178,9 @@ describe("license verification", () => {
             refunded: false,
             chargebacked: false,
             product_id: gumroad.productId,
-            subscription_cancelled_at: "2026-12-01T00:00:00Z",
+            recurrence: "monthly",
+            subscription_cancelled_at: "2099-01-15T00:00:00Z",
+            subscription_ended_at: null,
           },
         }),
         { status: 200 },
@@ -127,7 +190,120 @@ describe("license verification", () => {
       env: {},
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
+    expect(result.ok).toBe(true);
+  });
+
+  it("rechaza una suscripción cuya fecha de fin ya pasó", async () => {
+    const fetchImpl = vi.fn(async () => {
+      return new Response(
+        JSON.stringify({
+          success: true,
+          purchase: {
+            refunded: false,
+            chargebacked: false,
+            product_id: gumroad.productId,
+            subscription_ended_at: "2020-01-01T00:00:00Z",
+          },
+        }),
+        { status: 200 },
+      );
+    });
+    const result = await activateLicense("GUM-ENDED", {
+      env: {},
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
     expect(result.ok).toBe(false);
+  });
+
+  it("rechaza una compra reembolsada", async () => {
+    const fetchImpl = vi.fn(async () => {
+      return new Response(
+        JSON.stringify({
+          success: true,
+          purchase: {
+            refunded: true,
+            chargebacked: false,
+            product_id: gumroad.productId,
+          },
+        }),
+        { status: 200 },
+      );
+    });
+    const result = await activateLicense("GUM-REFUND", {
+      env: {},
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    expect(result.ok).toBe(false);
+  });
+
+  it("rechaza una compra con cargo revertido", async () => {
+    const fetchImpl = vi.fn(async () => {
+      return new Response(
+        JSON.stringify({
+          success: true,
+          purchase: {
+            refunded: false,
+            chargebacked: true,
+            product_id: gumroad.productId,
+          },
+        }),
+        { status: 200 },
+      );
+    });
+    const result = await activateLicense("GUM-CHARGEBACK", {
+      env: {},
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    expect(result.ok).toBe(false);
+  });
+
+  it("mantiene Pro en una prueba gratuita activa", async () => {
+    const fetchImpl = vi.fn(async () => {
+      return new Response(
+        JSON.stringify({
+          success: true,
+          purchase: {
+            refunded: false,
+            chargebacked: false,
+            product_id: gumroad.productId,
+            price: 0,
+            recurrence: "monthly",
+            subscription_ended_at: null,
+            subscription_cancelled_at: null,
+            subscription_failed_at: null,
+          },
+        }),
+        { status: 200 },
+      );
+    });
+    const result = await activateLicense("GUM-TRIAL", {
+      env: {},
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    expect(result.ok).toBe(true);
+  });
+
+  it("mantiene Pro si el cobro falló y la suscripción sigue sin terminar", async () => {
+    const fetchImpl = vi.fn(async () => {
+      return new Response(
+        JSON.stringify({
+          success: true,
+          purchase: {
+            refunded: false,
+            chargebacked: false,
+            product_id: gumroad.productId,
+            subscription_failed_at: "2026-12-24T00:00:00Z",
+            subscription_ended_at: null,
+          },
+        }),
+        { status: 200 },
+      );
+    });
+    const result = await activateLicense("GUM-FAIL", {
+      env: {},
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    expect(result.ok).toBe(true);
   });
 
   it("rechaza una licencia si Gumroad no confirma success", async () => {

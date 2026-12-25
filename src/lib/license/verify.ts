@@ -46,18 +46,38 @@ async function readJson(response: Response): Promise<Record<string, unknown>> {
   }
 }
 
-function timestampSet(value: unknown): boolean {
-  return typeof value === "string" && value.trim().length > 0;
+function parseTimestamp(value: unknown): number | null {
+  if (typeof value !== "string" || !value.trim()) return null;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : null;
 }
 
+function timestampInPast(value: unknown, now: number): boolean {
+  if (value == null || value === "") return false;
+  const parsed = parseTimestamp(value);
+  // A set but unreadable end date is treated as already ended.
+  if (parsed == null) return true;
+  return parsed <= now;
+}
+
+/**
+ * Gumroad keeps a cancelled or payment-failed membership active until the
+ * paid period or free trial ends. See:
+ * https://gumroad.com/help/article/76-license-keys
+ * https://gumroad.com/api#licenses
+ * https://gumroad.com/api#subscribers
+ */
 export function gumroadPurchaseActive(
   purchase: Record<string, unknown>,
+  now = Date.now(),
 ): boolean {
   if (purchase.refunded === true) return false;
   if (purchase.chargebacked === true) return false;
-  if (timestampSet(purchase.subscription_cancelled_at)) return false;
-  if (timestampSet(purchase.subscription_ended_at)) return false;
-  if (timestampSet(purchase.subscription_failed_at)) return false;
+  if (timestampInPast(purchase.subscription_ended_at, now)) return false;
+  // Help docs: cancelled_at is the membership end date, not the request time.
+  if (timestampInPast(purchase.subscription_cancelled_at, now)) return false;
+  // API docs: subscription_failed_at is the last failed charge. Gumroad retries
+  // before ending the membership, so a failure alone does not revoke Pro.
   return true;
 }
 

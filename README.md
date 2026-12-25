@@ -55,7 +55,7 @@ Los pagos se procesan de forma segura por **Gumroad**, que actúa como vendedor 
 
 El producto de membresía es **ClaraViva Herramientas Pro**. Los botones mensual y anual abren el checkout de Gumroad. Los valores públicos (URL y `product_id`) están en `src/config/pricing.ts`, así que funcionan sin variables de entorno. `.env.example` documenta los overrides opcionales.
 
-La clave de licencia se comprueba en el servidor con el endpoint público de Gumroad `POST https://api.gumroad.com/v2/licenses/verify`. No hace falta una clave de API. Una licencia no es válida si la verificación no tiene éxito, si la compra está reembolsada o con cargo revertido, o si la suscripción está cancelada, terminada o fallida.
+La clave de licencia se comprueba en el servidor con el endpoint público de Gumroad `POST https://api.gumroad.com/v2/licenses/verify`. No hace falta una clave de API. Una licencia no es válida si la verificación no tiene éxito, si la compra está reembolsada o con cargo revertido, o si la suscripción ya ha terminado. Una cancelación o un cobro fallido no quitan Pro hasta que acaba el periodo ya pagado o la prueba gratuita.
 
 Las rutas `/api/license/*` y `/api/commerce` tienen límite de peticiones, tamaño máximo del cuerpo y tiempo máximo de espera hacia el proveedor. Los enlaces de checkout solo se aceptan si empiezan por `https://`.
 
