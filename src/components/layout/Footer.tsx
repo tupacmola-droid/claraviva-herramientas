@@ -23,19 +23,35 @@ export function Footer() {
             Condiciones de venta
           </Link>
         </nav>
-        <a
-          href="https://startupbase.io/products/claraviva-herramientas?utm_source=startupbase&utm_medium=badge&utm_campaign=launch-badge-light"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="https://statics.startupbase.io/site/badges/launched-on-sb.svg"
-            alt="Launched on StartupBase"
-            height={55}
-            style={{ height: "55px", width: "auto" }}
-          />
-        </a>
+        <div className="flex flex-wrap items-center gap-3">
+          <a
+            href="https://startupbase.io/products/claraviva-herramientas?utm_source=startupbase&utm_medium=badge&utm_campaign=launch-badge-light"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="https://statics.startupbase.io/site/badges/launched-on-sb.svg"
+              alt="Launched on StartupBase"
+              height={55}
+              style={{ height: "55px", width: "auto" }}
+            />
+          </a>
+          <a
+            target="_blank"
+            rel="noopener"
+            href="https://cazaproducto.com/productos/claraviva-herramientas"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              alt="ClaraViva Herramientas — CazaProducto"
+              width={290}
+              height={54}
+              style={{ width: "290px", height: "auto", maxWidth: "100%" }}
+              src="https://cazaproducto.com/productos/claraviva-herramientas/badge?theme=light"
+            />
+          </a>
+        </div>
       </div>
     </footer>
   );
